@@ -182,6 +182,21 @@ body { border-top: 5px solid var(--accent); }
   color: var(--ink-3);
 }
 
+/* footnote marker: superscript, jumps to the citation at the foot of the page */
+.fn {
+  vertical-align: super;
+  font-size: .7em;
+  font-variant-caps: normal;
+  letter-spacing: 0;
+  margin-left: 1px;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.fn:hover { text-decoration: underline; }
+#source { scroll-margin-top: 24px; }
+/* brief highlight so the jump lands somewhere visible */
+#source:target .cite { background: var(--accent-bg); }
+
 .num { font-variant-numeric: lining-nums tabular-nums; }
 
 :where(a):focus-visible,
@@ -979,7 +994,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
 
 <!-- ════════════ provenance ════════════ -->
 <div class="provenance">
-  <div class="col">
+  <div class="col" id="source">
     <span class="eyebrow">Source</span>
     <p class="cite">
       Mansour A, Badillo-Goicoechea E, Alvarado-Dyer R, et al.
