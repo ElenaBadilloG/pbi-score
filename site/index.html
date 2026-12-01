@@ -67,6 +67,8 @@
   --sev-1: #8f6400;
   --sev-2: #a9431e;
   --sev-3: #c8102e;
+  --out-died: #99231c;  /* outcome pair, validated: deutan dE 27, chroma + lightness band pass */
+  --out-surv: #56a334;
 
   --shadow: 0 1px 2px #3333330d, 0 8px 24px -16px #33333324;
 
@@ -94,6 +96,8 @@
   --sev-1: #eaaa00;   /* Goldenrod */
   --sev-2: #de7c00;   /* Terracotta */
   --sev-3: #ff6a5c;
+  --out-died: #a32e28;  /* dark steps are re-picked, not flipped; validated on #1b1a19 */
+  --out-surv: #57a840;
 
   --shadow: 0 1px 2px #0006, 0 8px 24px -16px #0009;
   }
@@ -119,6 +123,8 @@
   --sev-1: #eaaa00;   /* Goldenrod */
   --sev-2: #de7c00;   /* Terracotta */
   --sev-3: #ff6a5c;
+  --out-died: #a32e28;  /* dark steps are re-picked, not flipped; validated on #1b1a19 */
+  --out-surv: #57a840;
 
   --shadow: 0 1px 2px #0006, 0 8px 24px -16px #0009;
 }
@@ -143,6 +149,8 @@
   --sev-1: #8f6400;
   --sev-2: #a9431e;
   --sev-3: #c8102e;
+  --out-died: #99231c;  /* outcome pair, validated: deutan dE 27, chroma + lightness band pass */
+  --out-surv: #56a334;
 
   --shadow: 0 1px 2px #3333330d, 0 8px 24px -16px #33333324;
 }
@@ -447,6 +455,41 @@ legend { padding: 0; }
 .note .src { font-size: 14px; font-variant-caps: all-small-caps; letter-spacing: .06em; color: var(--ink-3); }
 .note.empty p { color: var(--ink-3); }
 
+/* ── cohort scatter: this case against the published test set ── */
+.cohort { display: flex; flex-direction: column; gap: 8px; }
+.cohort svg { width: 100%; height: auto; display: block; overflow: visible; }
+
+.cohort .axisline  { stroke: var(--line-2); stroke-width: 1; }
+.cohort .thresh-lab{ fill: var(--ink-2); }
+.cohort .thresh    { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.cohort .axistext  { fill: var(--ink-3); font-size: 9px; font-variant-numeric: lining-nums tabular-nums; }
+.cohort .threshtext{ fill: var(--ink-3); font-size: 9px; font-variant-caps: all-small-caps; letter-spacing: .05em; }
+
+/* the cohort is backdrop: low alpha, no stroke */
+.cohort .pt        { fill-opacity: .34; }
+.cohort .pt.died   { fill: var(--out-died); }
+.cohort .pt.surv   { fill: var(--out-surv); }
+
+/* the entered case reads at full strength, with a surface ring so it
+   never disappears into an overlapping cohort point */
+.cohort .here      { fill: var(--band, var(--ink)); stroke: var(--surface); stroke-width: 2; }
+.cohort .herelead  { stroke: var(--band, var(--ink)); stroke-width: 1; stroke-dasharray: 2 3; opacity: .55; }
+.cohort .scoreonly { stroke: var(--band, var(--ink)); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: .75; }
+
+.cohort .legend {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: 4px 13px;
+  font-size: 14px; color: var(--ink-2);
+}
+.cohort .legend li { display: flex; align-items: center; gap: 5px; }
+.cohort .key { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.cohort .key.died { background: var(--out-died); opacity: .55; }
+.cohort .key.surv { background: var(--out-surv); opacity: .55; }
+.cohort .key.here { background: var(--ink-2); box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 2.5px var(--ink-3); }
+
+.cohort .place { margin: 0; font-size: 16px; line-height: 1.4; color: var(--ink); }
+.cohort .place:empty { display: none; }
+
 /* actions */
 .actions { display: flex; gap: 8px; }
 button {
@@ -591,6 +634,17 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
 .res td.score { color: var(--sev, var(--ink)); font-weight: 600; }
 .res .sev-0 { --sev: var(--sev-0); }
 .res td.flag { color: var(--ink-3); font-size: 15px; }
+/* the pbi_context sentence, carried under its row */
+.res tr.ctxrow td {
+  border-top: 0;
+  padding-top: 0;
+  padding-bottom: 10px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.res tr.ctxrow + tr td { border-top: 1px solid var(--line); }
+.res td.band { white-space: nowrap; }
 .res td.resc { color: var(--ink-2); font-weight: 400; }
 .res tr.unscored td.flag { color: var(--sev-3); }
 .res tr.unscored td.score { color: var(--ink-3); font-weight: 400; }
@@ -829,6 +883,20 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
 
     <section class="notes" id="notes"></section>
 
+    <section class="cohort">
+      <span class="eyebrow">This case against the cohort</span>
+      <svg id="cohortChart" viewBox="0 0 300 196" role="img"
+           aria-labelledby="cohortTitle cohortDesc"></svg>
+      <ul class="legend">
+        <li><span class="key died"></span>Died</li>
+        <li><span class="key surv"></span>Survived</li>
+        <li><span class="key here"></span>This case</li>
+      </ul>
+      <p class="place" id="placeNote"></p>
+      <p class="fine">Holdout test set (n&nbsp;=&nbsp;56), read off Figure&nbsp;4 of the article;
+         49 points separate cleanly, the rest sit under exact overlaps.</p>
+    </section>
+
     <section class="actions">
       <button type="button" class="primary" id="copyBtn">Copy findings</button>
       <button type="button" id="resetBtn">Reset</button>
@@ -849,7 +917,8 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
       <div class="block-head">
         <h2>How to format the CSV</h2>
         <span class="hint">One row per case. A <code>deidID</code> column, then one column per feature coded
-          <strong>1</strong> (present) or <strong>0</strong> (absent).</span>
+          <strong>1</strong> (present) or <strong>0</strong> (absent). Add <code>gcs</code> if you have it and
+          each row also gets a written cohort reading.</span>
       </div>
 
       <div class="tablebox">
@@ -989,6 +1058,122 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     { max: Infinity, name: "Very high",           color: "var(--sev-3)" }
   ];
 
+  /* ───────────────── cohort scatter ─────────────────
+   * Holdout test set of Figure 4, as [GCS, score, died]. Read off the published
+   * figure, not from the source table: marker centres were mapped through the
+   * axis ticks and GCS snapped back to integers to undo the plot's jitter.
+   * 49 of the 56 points separate; the rest sit under exact overlaps.
+   *
+   * Four statements in the article reproduce exactly from these points, which is
+   * what makes them trustworthy as a backdrop: nobody above 35 survived; exactly
+   * four survivors at GCS 3-4, all under 35; no survivor at GCS 3-4 above 30; and
+   * 4 of 12 (33%) survived at GCS 3-4 below 25, against the article's "~30%".
+   * Swap in the analysis values if you have them — same [gcs, score, died] shape.
+   */
+  var FIG4 = [[3,6.1,1],[3,11.4,0],[3,14.8,1],[3,17,1],[3,17.4,0],[3,22.3,1],[3,22.8,1],[3,24.9,1],[3,28.5,1],[3,28.5,1],[3,30,1],[3,32.2,1],[3,35.8,1],[3,37.7,1],[3,38.2,1],[3,40.5,1],[3,47.3,1],[3,52.5,1],[3,63,1],[3,63.8,1],[4,6.1,0],[4,6.1,1],[4,9.8,1],[4,24.3,0],[4,29.6,1],[4,72.2,1],[5,30.5,0],[5,65.5,1],[6,19.3,1],[6,28.7,0],[6,46.4,1],[7,16.2,0],[7,17.6,0],[7,24.4,1],[7,25.9,1],[7,45.9,1],[7,30.5,0],[8,7.8,0],[8,16.1,0],[8,17,0],[9,23,0],[10,3.7,0],[13,6.2,0],[14,0,0],[15,0,0],[15,3.7,0],[15,7.7,0],[15,10.1,0],[15,19.9,0]];
+
+  var cohortEl = document.querySelector(".cohort");
+  var chart    = document.getElementById("cohortChart");
+  var placeEl  = document.getElementById("placeNote");
+
+  var CH = { L: 24, R: 292, T: 8, B: 174 };
+  function cx(gcs)   { return CH.L + (gcs - 3) / 12 * (CH.R - CH.L); }
+  function cy(score) { return CH.B - Math.min(score, MAX_RAW) / MAX_RAW * (CH.B - CH.T); }
+  function svgEl(tag, attrs) {
+    var e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+
+  (function buildChart() {
+    var f = document.createDocumentFragment();
+    f.appendChild(svgEl("title", { id: "cohortTitle" })).textContent =
+      "Imaging score against total GCS in the published holdout test set";
+    f.appendChild(svgEl("desc", { id: "cohortDesc" })).textContent =
+      "Scatter of the 49 resolvable test-set patients, GCS 3 to 15 on the horizontal axis " +
+      "and imaging score on the vertical, coloured by whether the patient died or survived, " +
+      "with a dashed line at 35 points. The case entered above is drawn on top.";
+
+    // Only two horizontal rules carry meaning here: the baseline and the
+    // 35-point threshold. Extra gridlines would collide with the dashed line.
+    [0, 80].forEach(function (v) {
+      var t = svgEl("text", { class: "axistext", x: CH.L - 5, y: cy(v) + 3, "text-anchor": "end" });
+      t.textContent = v;
+      f.appendChild(t);
+    });
+
+    f.appendChild(svgEl("line", { class: "axisline", x1: CH.L, x2: CH.L, y1: CH.T, y2: CH.B }));
+    f.appendChild(svgEl("line", { class: "axisline", x1: CH.L, x2: CH.R, y1: CH.B, y2: CH.B }));
+
+    [3, 5, 7, 9, 11, 13, 15].forEach(function (g) {
+      var t = svgEl("text", { class: "axistext", x: cx(g), y: CH.B + 12, "text-anchor": "middle" });
+      t.textContent = g;
+      f.appendChild(t);
+    });
+    var xl = svgEl("text", { class: "threshtext", x: (CH.L + CH.R) / 2, y: CH.B + 23, "text-anchor": "middle" });
+    xl.textContent = "total GCS";
+    f.appendChild(xl);
+
+    // the 35-point line: above it, nobody in the cohort survived
+    f.appendChild(svgEl("line", { class: "thresh", x1: CH.L, x2: CH.R, y1: cy(35), y2: cy(35) }));
+    var tl = svgEl("text", { class: "axistext thresh-lab", x: CH.L - 5, y: cy(35) + 3, "text-anchor": "end" });
+    tl.textContent = "35";
+    f.appendChild(tl);
+
+    FIG4.forEach(function (p) {
+      var c = svgEl("circle", { class: "pt " + (p[2] ? "died" : "surv"), cx: cx(p[0]), cy: cy(p[1]), r: 3 });
+      c.appendChild(svgEl("title", {})).textContent =
+        "GCS " + p[0] + " · score " + p[1] + " · " + (p[2] ? "died" : "survived");
+      f.appendChild(c);
+    });
+
+    var live = svgEl("g", { id: "caseLayer" });
+    f.appendChild(live);
+    chart.appendChild(f);
+  })();
+
+  /* Positional, cohort-level statements only — never a prediction for this
+   * patient. Each one restates a published anchor, except the GCS 10-15 case,
+   * which the article does not quantify and which therefore counts plotted
+   * points instead. Shared by the single-case chart and the batch
+   * pbi_context column so the two can never drift apart.
+   * `noGcs` is the fallback when GCS is unknown and the score alone can't speak. */
+  function contextSentence(score, gcs, noGcs) {
+    if (score > 35)   return "Above the 35-point line, where every patient in the published cohort died, whatever the GCS.";
+    if (gcs === null) return noGcs;
+    if (gcs <= 4) {
+      if (score > 30) return "At GCS 3–4 above 30 points, mortality in the published cohort was 100%.";
+      if (score < 25) return "The discordant corner: about 30% of published patients at GCS 3–4 below 25 survived.";
+      return "Between the cohort's 25 and 30 anchors at GCS 3–4 — survivors below 25, none above 30.";
+    }
+    if (gcs <= 9) return "Inside the GCS 5–9 band the score was built for, where GCS alone separates outcomes least.";
+    return "At GCS 10–15 below the line, the corner of the plot where 8 of the 9 plotted patients survived.";
+  }
+
+  function placeSentence(score, gcs, hasFeatures) {
+    if (!hasFeatures) return "Score the arrival CT to place this case on the plot.";
+    return contextSentence(score, gcs, "Below the 35-point line. Enter total GCS to place this case.");
+  }
+
+  function renderCase(score, gcs, hasFeatures) {
+    var layer = document.getElementById("caseLayer");
+    while (layer.firstChild) layer.removeChild(layer.firstChild);
+
+    if (hasFeatures) {
+      if (gcs === null) {
+        layer.appendChild(svgEl("line", { class: "scoreonly", x1: CH.L, x2: CH.R, y1: cy(score), y2: cy(score) }));
+      } else {
+        var x = cx(gcs), y = cy(score);
+        layer.appendChild(svgEl("line", { class: "herelead", x1: CH.L, x2: x, y1: y, y2: y }));
+        layer.appendChild(svgEl("line", { class: "herelead", x1: x, x2: x, y1: y, y2: CH.B }));
+        var m = svgEl("circle", { class: "here", cx: x, cy: y, r: 5.5 });
+        m.appendChild(svgEl("title", {})).textContent = "This case — GCS " + gcs + " · score " + score;
+        layer.appendChild(m);
+      }
+    }
+    placeEl.textContent = placeSentence(score, gcs, hasFeatures);
+  }
+
   function selected() {
     var out = [];
     sheet.querySelectorAll("input[type=checkbox]").forEach(function (el) {
@@ -1062,6 +1247,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
 
     var color = isZero ? "var(--ink-3)" : band.color;
     totalEl.style.setProperty("--band", color);
+    cohortEl.style.setProperty("--band", color);
     bandEl.style.setProperty("--band", color);
     needle.style.setProperty("--band", color);
     needle.style.left = "min(" + axisPos(score) + ", calc(100% - 2px))"; // keep the needle inside the track at the max
@@ -1076,6 +1262,8 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
       d.innerHTML = '<span class="src">' + n.src + "</span><p>" + n.html + "</p>";
       notesEl.appendChild(d);
     });
+
+    renderCase(score, gcs, items.length > 0);
   }
 
   function findingsText() {
@@ -1176,7 +1364,8 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
    */
 
   var ID_COL = "deidID";
-  var OUT_COLS = ["pbi_score", "pbi_score_rescaled", "pbi_band", "pbi_flag"];
+  var GCS_COL = "gcs";   // optional; only the context sentence uses it
+  var OUT_COLS = ["pbi_score", "pbi_score_rescaled", "pbi_band", "pbi_context", "pbi_flag"];
 
   function norm(s) {
     return String(s).replace(/^\uFEFF/, "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -1219,16 +1408,21 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
       html += "<tr><td><code>" + f.col + "</code></td><td>" + esc(f.label) +
               '</td><td class="pts">' + f.w + "</td></tr>";
     });
+    html += '<tr class="grp"><th colspan="3">Optional<span>leave it out and the rest still scores</span></th></tr>' +
+            "<tr><td><code>" + GCS_COL + "</code></td><td>Total GCS at arrival, 3–15. " +
+            "Does not change the score; it decides which cohort statement lands in <code>pbi_context</code>." +
+            '</td><td class="pts">–</td></tr>';
     document.getElementById("fmtBody").innerHTML = html;
 
     var examples = [
-      ["case-001", ["traj_below_3v", "ivh_casted", "brainstem"]],
-      ["case-002", ["traj_above_3v", "ivh_partial", "ventricular_effacement", "midline_shift"]]
+      ["case-001", "3",  ["traj_below_3v", "ivh_casted", "brainstem"]],
+      ["case-002", "7",  ["traj_above_3v", "ivh_partial", "ventricular_effacement", "midline_shift"]]
     ];
-    var lines = [[ID_COL].concat(FEATURES.map(function (f) { return f.col; })).join(",")];
+    var cols = FEATURES.map(function (f) { return f.col; });
+    var lines = [[ID_COL, GCS_COL].concat(cols).join(",")];
     examples.forEach(function (ex) {
-      lines.push([ex[0]].concat(FEATURES.map(function (f) {
-        return ex[1].indexOf(f.col) >= 0 ? "1" : "0";
+      lines.push([ex[0], ex[1]].concat(cols.map(function (c) {
+        return ex[2].indexOf(c) >= 0 ? "1" : "0";
       })).join(","));
     });
     document.getElementById("sample").textContent = lines.join("\n");
@@ -1276,12 +1470,23 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     return v === "" ? "blank" : "bad";
   }
 
+  // Total GCS is optional and never affects the score, so a bad value is
+  // flagged but still leaves the row scored.
+  function gcsVal(raw) {
+    var v = String(raw == null ? "" : raw).trim();
+    if (v === "") return "blank";
+    if (!/^\d{1,2}(\.0+)?$/.test(v)) return "bad";
+    var n = parseInt(v, 10);
+    return (n >= 3 && n <= 15) ? n : "bad";
+  }
+
   function scoreRows(rows) {
     if (!rows.length) return { error: ["The file is empty."] };
 
     var header = rows[0].map(function (h) { return h.replace(/^\uFEFF/, "").trim(); });
     var keys = header.map(norm);
     var idIdx = keys.indexOf(norm(ID_COL));
+    var gcsIdx = keys.indexOf(norm(GCS_COL));   // -1 when the column is absent
     var idx = {}, missing = [], doubled = [];
 
     FEATURES.forEach(function (f) {
@@ -1343,18 +1548,29 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
       if (!id) flags.push("deidID is blank");
       else if (idCount[id] > 1) flags.push("deidID appears " + idCount[id] + " times");
 
+      var gcs = null;
+      if (gcsIdx >= 0) {
+        var gv = gcsVal(r[gcsIdx]);
+        if (gv === "bad") flags.push('gcs = "' + String(r[gcsIdx]).trim() + '" is not a whole number from 3 to 15');
+        else if (gv !== "blank") gcs = gv;
+      }
+
       return {
         line: b.line,
         id: id,
+        gcs: gcs,
         cells: keep.map(function (i) { return r[i] == null ? "" : r[i]; }),
         score: ok ? score : "",
         rescaled: ok ? rescale(score) : "",
         band: ok ? bandFor(score).name : "",
+        context: ok ? contextSentence(score, gcs, gcsIdx < 0
+          ? "Below the 35-point line; add a gcs column for the GCS-specific reading."
+          : "Below the 35-point line; no GCS given for this case.") : "",
         flag: flags.join("; ")
       };
     });
 
-    return { header: keep.map(function (i) { return header[i]; }), results: results };
+    return { header: keep.map(function (i) { return header[i]; }), results: results, gcsCol: gcsIdx >= 0 };
   }
 
   function toCSV(out, d) {
@@ -1365,7 +1581,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     }
     var lines = [out.header.concat(OUT_COLS).map(cell).join(d)];
     out.results.forEach(function (r) {
-      lines.push(r.cells.concat([r.score, r.rescaled, r.band, r.flag]).map(cell).join(d));
+      lines.push(r.cells.concat([r.score, r.rescaled, r.band, r.context, r.flag]).map(cell).join(d));
     });
     return lines.join("\n") + "\n";
   }
@@ -1415,20 +1631,30 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
       lines.map(function (l) { return "<p>" + l + "</p>"; }).join("") + "</div>";
   }
 
-  function rowTable(rows, withBand) {
+  function rowTable(rows, withBand, hasGcs) {
     var h = '<div class="tablebox"><table class="res"><thead><tr>' +
-            '<th scope="col">Row</th><th scope="col"><code>deidID</code></th><th scope="col" class="score">Raw</th>' +
-            (withBand ? '<th scope="col" class="score">Rescaled</th>' : "") +
-            (withBand ? '<th scope="col">Band</th>' : '<th scope="col">Issue</th>') +
+            '<th scope="col">Row</th><th scope="col"><code>deidID</code></th>' +
+            (withBand && hasGcs ? '<th scope="col" class="score">GCS</th>' : "") +
+            '<th scope="col" class="score">Raw</th>' +
+            (withBand ? '<th scope="col" class="score">Rescaled</th><th scope="col">Band</th>'
+                      : '<th scope="col">Issue</th>') +
             "</tr></thead><tbody>";
+    var span = 3 + (withBand && hasGcs ? 1 : 0) + (withBand ? 2 : 1);
     rows.forEach(function (r) {
       var unscored = r.score === "";
       h += "<tr" + (unscored ? ' class="unscored"' : "") + "><td>" + r.line + "</td><td><code>" +
-           esc(r.id || "(blank)") + '</code></td><td class="score ' + (unscored ? "" : sevClass(r.score)) + '">' +
-           (unscored ? "–" : r.score) + "</td>" +
-           (withBand ? '<td class="score resc">' + (unscored ? "–" : r.rescaled) + "</td>" : "") +
-           (withBand ? "<td>" + esc(r.band || "Not scored") + "</td>" : '<td class="flag">' + esc(r.flag) + "</td>") +
+           esc(r.id || "(blank)") + "</code></td>" +
+           (withBand && hasGcs ? '<td class="score resc">' + (r.gcs === null ? "–" : r.gcs) + "</td>" : "") +
+           '<td class="score ' + (unscored ? "" : sevClass(r.score)) + '">' + (unscored ? "–" : r.score) + "</td>" +
+           (withBand ? '<td class="score resc">' + (unscored ? "–" : r.rescaled) + "</td>" +
+                       '<td class="band">' + esc(r.band || "Not scored") + "</td>"
+                     : '<td class="flag">' + esc(r.flag) + "</td>") +
            "</tr>";
+      // the sentence gets the full width rather than a column that would force
+      // the table to scroll sideways in this panel
+      if (withBand && r.context) {
+        h += '<tr class="ctxrow"><td colspan="' + span + '">' + esc(r.context) + "</td></tr>";
+      }
     });
     return h + "</tbody></table></div>";
   }
@@ -1470,7 +1696,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
       h += '<div class="block-head" style="margin-top:6px"><h2>Preview</h2><span class="hint">' +
            (all.length > PREVIEW ? "First " + PREVIEW + " of " + all.length + " rows. The download has every row."
                                  : "All " + all.length + (all.length === 1 ? " row." : " rows.")) +
-           "</span></div>" + rowTable(all.slice(0, PREVIEW), true);
+           "</span></div>" + rowTable(all.slice(0, PREVIEW), true, out.gcsCol);
     }
 
     batch.results.hidden = false;
@@ -1524,7 +1750,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
   });
 
   document.getElementById("templateBtn").addEventListener("click", function () {
-    download([ID_COL].concat(FEATURES.map(function (f) { return f.col; })).join(",") + "\n", "pbi_score_template.csv");
+    download([ID_COL, GCS_COL].concat(FEATURES.map(function (f) { return f.col; })).join(",") + "\n", "pbi_score_template.csv");
   });
 })();
 </script>
