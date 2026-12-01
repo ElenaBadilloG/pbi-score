@@ -1132,27 +1132,67 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     chart.appendChild(f);
   })();
 
-  /* Positional, cohort-level statements only — never a prediction for this
-   * patient. Each one restates a published anchor, except the GCS 10-15 case,
-   * which the article does not quantify and which therefore counts plotted
-   * points instead. Shared by the single-case chart and the batch
-   * pbi_context column so the two can never drift apart.
-   * `noGcs` is the fallback when GCS is unknown and the score alone can't speak. */
-  function contextSentence(score, gcs, noGcs) {
-    if (score > 35)   return "Above the 35-point line, where no patient in the published cohort survived.";
-    if (gcs === null) return noGcs;
-    if (gcs <= 4) {
-      if (score > 30) return "At GCS 3–4 above 30, mortality in the published cohort was 100%.";
-      if (score < 25) return "The discordant corner: about 30% of published patients at GCS 3–4 below 25 survived.";
-      return "Between the cohort's 25 and 30 anchors at GCS 3–4: survivors below 25, none above 30.";
+  /* Two independent readings of the same patient: imaging burden and clinical
+   * exam. The headline is whether they agree and at what level. Detail is added
+   * only where the article actually supports it, which is the GCS 3-4 / sub-25
+   * group, the GCS 5-9 band, and the behaviour of the score above 35.
+   * One source of truth for the notes, the chart caption and pbi_context. */
+  var TIER = ["low", "intermediate", "high"];
+
+  function imagingTier(score) { return score > 35 ? 2 : (score >= 25 ? 1 : 0); }
+  function clinicalTier(gcs)  { return gcs === null ? null : (gcs <= 4 ? 2 : (gcs <= 9 ? 1 : 0)); }
+
+  function jointReading(score, gcs) {
+    var i = imagingTier(score), c = clinicalTier(gcs), txt;
+
+    if (c === null) {
+      txt = "Imaging burden is consistent with " + TIER[i] + " mortality risk.";
+    } else if (i === c) {
+      txt = "Imaging and exam agree: " + TIER[i] + " mortality risk.";
+    } else {
+      txt = "Imaging is consistent with " + TIER[i] + " mortality risk, the exam with " + TIER[c] + ".";
     }
-    if (gcs <= 9) return "Inside the GCS 5–9 band the score was built for, where GCS alone separates outcomes least.";
-    return "At GCS 10–15 below the line, where 8 of the 9 plotted patients survived.";
+
+    var nuance = [];
+
+    if (c === 2 && i === 0) {
+      nuance.push({
+        src: "Don't let the GCS decide",
+        html: "Roughly <strong>30% of these patients survived</strong>. This combination has the strongest case for continued aggressive medical and surgical management."
+      });
+    } else if (c === 2 && score <= 30) {
+      nuance.push({
+        src: "Not resolved",
+        html: "Between the 25 and 30 anchors. The imaging does not settle this either way."
+      });
+    } else if (c === 2 && i === 1) {
+      // 31-35 at GCS 3-4: the pair is worse than either tier alone suggests
+      nuance.push({
+        src: "The pair is worse than either part",
+        html: "GCS 3–4 together with a score above 30 showed <strong>no survivors</strong>, short of what the imaging tier alone implies."
+      });
+    } else if (c === 1) {
+      nuance.push({
+        src: "Weight the imaging",
+        html: "The exam discriminates least in this range and the score most (<strong>AUC 0.86</strong>, against 0.61 Rotterdam and 0.52 Marshall)."
+      });
+    }
+
+    if (i === 2) {
+      nuance.push({
+        src: "Independent of the exam",
+        html: "Above 35 the imaging held <strong>whatever the GCS</strong>" +
+              (c !== null && c < 2 ? ", so a better exam does not offset it." : ".")
+      });
+    }
+
+    return { img: i, cln: c, text: txt, nuance: nuance };
   }
 
   function placeSentence(score, gcs, hasFeatures) {
     if (!hasFeatures) return "Score the arrival CT to place this case on the plot.";
-    return contextSentence(score, gcs, "Below the 35-point line. Enter total GCS to place this case.");
+    var r = jointReading(score, gcs);
+    return r.cln === null ? r.text + " Enter total GCS for the joint reading." : r.text;
   }
 
   function renderCase(score, gcs, hasFeatures) {
@@ -1186,67 +1226,27 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
   }
 
   function interpret(score, gcs) {
-    var notes = [];
+    var r = jointReading(score, gcs);
+    var notes = [{
+      src: r.cln === null ? "Imaging only" : (r.img === r.cln ? "Concordant" : "Discordant"),
+      html: r.text.replace(/\b(low|intermediate|high)\b/g, "<strong>$1</strong>")
+    }];
 
-    // Every "nobody survived" statement is paired with the WOLST caveat below,
-    // so the tool can't quietly feed the self-fulfilling prophecy it was built
-    // to argue against.
-    var noSurvivors = score > 35 || (gcs !== null && gcs <= 4 && score > 30);
-
-    if (score > 35) {
-      notes.push({
-        src: "Imaging dominates",
-        html: "<strong>No patient above 35 survived</strong>, at any GCS."
-      });
-    }
-
-    if (gcs !== null) {
-      if (gcs <= 4) {
-        if (score > 35) {
-          // "Imaging dominates" already carries it; a second no-survivors line adds nothing
-        } else if (score > 30) {
-          notes.push({
-            src: "Exam and imaging agree",
-            html: "<strong>No survivors</strong> at GCS 3–4 above 30."
-          });
-        } else if (score < 25) {
-          notes.push({
-            src: "Don't let the GCS decide",
-            html: "<strong>About 30% survived here.</strong> The exam looks dismal, the imaging does not. This group has the strongest case for continued aggressive medical and surgical management."
-          });
-        } else {
-          notes.push({
-            src: "Not yet decided",
-            html: "Survivors appeared below 25, none above 30. This score sits between them."
-          });
-        }
-      } else if (gcs <= 9) {
-        notes.push({
-          src: "Weight the imaging here",
-          html: "The exam separates outcomes least in this range, this score best (<strong>AUC 0.86</strong>). Rotterdam and Marshall run near chance in penetrating injury: 0.61 and 0.52."
-        });
-      } else if (score > 35) {
-        notes.push({
-          src: "Don't be reassured by the exam",
-          html: "A good GCS with a score this high is the <strong>reverse mismatch</strong>. The threshold held regardless of GCS in the published cohort."
-        });
-      } else {
-        notes.push({
-          src: "Exam leads here",
-          html: "A score this low is <strong>no reason to step back</strong> from aggressive management."
-        });
-      }
-    } else {
+    if (r.cln === null) {
       notes.push({
         src: "Add the GCS",
-        html: "The same score means different things at GCS 3 and GCS 12. Enter total GCS at arrival."
+        html: "The same score reads differently at GCS 3 and GCS 12. Enter total GCS at arrival."
       });
     }
 
-    if (noSurvivors) {
+    r.nuance.forEach(function (n) { notes.push(n); });
+
+    // Any reading that lands on "high" gets the withdrawal-of-care caveat, so
+    // the tool never asserts a dismal outcome without saying what fed it.
+    if (r.img === 2 || (r.cln === 2 && score > 30)) {
       notes.push({
         src: "Before you act on that",
-        html: "A quarter of deaths in this cohort followed <strong>withdrawal of life-sustaining therapy</strong>. Mortality at the top of the scale partly reflects decisions taken, not injury alone."
+        html: "A quarter of deaths in the derivation cohort followed <strong>withdrawal of life-sustaining therapy</strong>, so observed mortality at this end partly reflects decisions taken, not injury alone."
       });
     }
 
@@ -1582,9 +1582,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
         score: ok ? score : "",
         rescaled: ok ? rescale(score) : "",
         band: ok ? bandFor(score).name : "",
-        context: ok ? contextSentence(score, gcs, gcsIdx < 0
-          ? "Below the 35-point line; add a gcs column for the GCS-specific reading."
-          : "Below the 35-point line; no GCS given for this case.") : "",
+        context: ok ? jointReading(score, gcs).text : "",
         flag: flags.join("; ")
       };
     });
