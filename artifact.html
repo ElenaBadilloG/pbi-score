@@ -1162,46 +1162,65 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
   function interpret(score, gcs) {
     var notes = [];
 
+    // Every "nobody survived" statement is paired with the WOLST caveat below,
+    // so the tool can't quietly feed the self-fulfilling prophecy it was built
+    // to argue against.
+    var noSurvivors = score > 35 || (gcs !== null && gcs <= 4 && score > 30);
+
     if (score > 35) {
       notes.push({
-        src: "Cohort observation",
-        html: "A score <strong>above 35</strong> was associated with mortality in <strong>every patient</strong> in the published cohort, regardless of total GCS."
+        src: "Imaging dominates",
+        html: "<strong>No patient above 35 survived</strong>, at any GCS. This is the firmest ground the score gives you for a prognostic conversation."
       });
     }
 
     if (gcs !== null) {
       if (gcs <= 4) {
-        if (score > 30) {
+        if (score > 35) {
+          // "Imaging dominates" already carries it; a second no-survivors line adds nothing
+        } else if (score > 30) {
           notes.push({
-            src: "GCS 3–4",
-            html: "With GCS 3–4 and a score <strong>above 30</strong>, mortality was <strong>100%</strong> in the cohort."
+            src: "Exam and imaging agree",
+            html: "<strong>No survivors</strong> at GCS 3–4 above 30. Both findings point the same way, which is as concordant as this tool gets."
           });
         } else if (score < 25) {
           notes.push({
-            src: "GCS 3–4",
-            html: "About <strong>30%</strong> of patients with GCS 3–4 and a score <strong>below 25</strong> survived — a group that may benefit from continued aggressive management despite a traditionally dismal GCS."
+            src: "Don't let the GCS decide",
+            html: "<strong>About 30% survived here.</strong> The exam looks dismal and the imaging does not agree — the mismatch this score exists to catch. This is the group with the strongest case for pressing on with aggressive medical and surgical management."
           });
         } else {
           notes.push({
-            src: "GCS 3–4",
-            html: "This score falls between the cohort's 25 and 30 anchors for GCS 3–4. Survival was observed below 25; mortality was universal above 30."
+            src: "Not yet decided",
+            html: "Survivors appeared below 25 and none above 30; this sits between. The imaging neither supports nor rules out a poor outcome — don't let it settle the question either way."
           });
         }
       } else if (gcs <= 9) {
         notes.push({
-          src: "GCS 5–9",
-          html: "The score is <strong>optimized for this range</strong>, where prognostic uncertainty is greatest (AUC 0.86, vs 0.61 Rotterdam and 0.52 Marshall). Mortality rose with higher-risk CT features."
+          src: "Weight the imaging here",
+          html: "The band where the exam leaves you most uncertain, and where this score discriminates best (<strong>AUC 0.86</strong>). If you would otherwise reach for Rotterdam or Marshall, they are close to useless in penetrating injury — 0.61 and 0.52 in this same range."
+        });
+      } else if (score > 35) {
+        notes.push({
+          src: "Don't be reassured by the exam",
+          html: "A GCS this good alongside a score this high is the <strong>reverse mismatch</strong> to the one lower down. The published threshold held regardless of GCS — a reassuring exam did not rescue a high score in that cohort."
         });
       } else {
         notes.push({
-          src: "GCS 10–15",
-          html: "Prognostic uncertainty is lower at this GCS, where the score adds least. Imaging burden still warrants review on its own terms."
+          src: "Exam leads here",
+          html: "A score this low gives you <strong>no reason to step back</strong> from aggressive management, and at this GCS the exam is already telling you most of what the imaging would. The score changes decisions further down the GCS range."
         });
       }
     } else {
       notes.push({
-        src: "Joint interpretation",
-        html: "Enter total GCS at arrival to see how this score read out against outcomes in the published cohort."
+        src: "Add the GCS",
+        html: "The same score means different things at GCS 3 and GCS 12. Enter total GCS at arrival to see which."
+      });
+    }
+
+    if (noSurvivors) {
+      notes.push({
+        src: "Before you act on that",
+        html: "A quarter of deaths in this cohort followed <strong>withdrawal of life-sustaining therapy</strong>. Mortality at the top of the scale partly reflects decisions taken, not injury alone — which is how a score like this becomes self-fulfilling if you let it."
       });
     }
 
