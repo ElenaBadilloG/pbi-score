@@ -1283,7 +1283,17 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     return out.sort(function (a, b) { return b.w - a.w; });
   }
 
-  function interpret(score, gcs) {
+  function interpret(score, gcs, hasFeatures) {
+    // A score of zero with nothing ticked means nothing has been read yet, not
+    // a reassuring CT. Saying "low mortality risk" there would be a finding the
+    // tool has not earned.
+    if (!hasFeatures) {
+      return [{
+        src: "Nothing scored yet",
+        html: "Tick the features present on the arrival head CT. A score of 0 is only meaningful once the CT has been read."
+      }];
+    }
+
     var r = jointReading(score, gcs);
     var notes = [{
       src: r.cln === null ? "Imaging only" : (r.img === r.cln ? "Concordant" : "Discordant"),
@@ -1333,7 +1343,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     if (gcsIn.value !== "" && isNaN(gcs)) gcs = null;
 
     notesEl.innerHTML = "";
-    interpret(score, gcs).forEach(function (n) {
+    interpret(score, gcs, items.length > 0).forEach(function (n) {
       var d = document.createElement("div");
       d.className = "note" + (items.length === 0 ? " empty" : "");
       d.innerHTML = '<span class="src">' + n.src + "</span><p>" + n.html + "</p>";
@@ -1407,6 +1417,10 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     gcsIn.value = "";
     render();
   });
+
+  // The GCS field is the only implicit-submission type in the worksheet, so
+  // Enter would otherwise reload the page and clear everything scored so far.
+  sheet.addEventListener("submit", function (e) { e.preventDefault(); });
 
   sheet.addEventListener("change", render);
   gcsIn.addEventListener("input", render);

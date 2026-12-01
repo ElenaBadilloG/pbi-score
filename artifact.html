@@ -207,6 +207,20 @@ header.top p { margin: 0; color: var(--ink-2); font-size: 16.5px; max-width: 62c
   align-items: start;
 }
 
+/* ── the three named regions: inputs, results, insights ── */
+.pane { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.pane-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -.008em;
+  color: var(--ink);
+}
+.pane > .pane-head { display: flex; flex-direction: column; gap: 2px; }
+/* inside the readout card the heading is a row of its own, tight to its content */
+.readout > .pane-head { padding-bottom: 10px; }
+.readout > .pane-head + section { border-top: 0; padding-top: 0; }
+
 /* ───────────────────────── worksheet ───────────────────────── */
 .sheet { display: flex; flex-direction: column; gap: 26px; }
 
@@ -423,8 +437,17 @@ legend { padding: 0; }
 .axis .scale .pct { font-style: italic; }   /* rescaled equivalent, styled like "/ 100 rescaled" */
 
 /* GCS */
-.gcs { display: flex; flex-direction: column; gap: 9px; }
-.gcs .field { display: flex; align-items: center; gap: 10px; }
+/* GCS sits in the worksheet with the other inputs */
+.gcs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.gcs .range { font-size: 15px; color: var(--ink-3); }
 .gcs label { font-size: 16px; color: var(--ink-2); }
 .gcs input {
   width: 68px;
@@ -687,6 +710,11 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
 <div class="layout">
 
   <!-- ════════════ worksheet ════════════ -->
+  <div class="pane">
+  <div class="pane-head">
+    <h2 class="pane-title">Enter key inputs</h2>
+    <span class="hint">Arrival head CT, plus the GCS at the foot of the list.</span>
+  </div>
   <form class="sheet" id="sheet">
 
     <!-- Projectile trajectory: the third-ventricle datum -->
@@ -821,10 +849,28 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
         </div>
       </fieldset>
     </div>
+
+    <!-- GCS is an input, so it sits with the inputs. It never enters the score. -->
+    <div class="block">
+      <div class="block-head">
+        <h2>Glasgow Coma Scale</h2>
+        <span class="hint">Total GCS at arrival. Does not change the score, only how the score reads.</span>
+      </div>
+      <div class="gcs">
+        <label for="gcsInput">Total GCS</label>
+        <input type="number" id="gcsInput" min="3" max="15" step="1" placeholder="—" inputmode="numeric" />
+        <span class="range">3 to 15</span>
+      </div>
+    </div>
   </form>
+  </div>
 
   <!-- ════════════ readout ════════════ -->
   <aside class="readout">
+    <section class="pane-head">
+      <h2 class="pane-title">Results</h2>
+    </section>
+
     <section class="total" id="total">
       <span class="eyebrow">Imaging score</span>
       <div class="figures">
@@ -862,12 +908,8 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
         thresholds (25, 30, 35) use the raw score.</p>
     </section>
 
-    <section class="gcs">
-      <span class="eyebrow">Joint interpretation</span>
-      <div class="field">
-        <label for="gcsInput">Total GCS at arrival</label>
-        <input type="number" id="gcsInput" min="3" max="15" step="1" placeholder="—" inputmode="numeric" />
-      </div>
+    <section class="pane-head">
+      <h2 class="pane-title">Key insights</h2>
     </section>
 
     <section class="notes" id="notes"></section>
@@ -1215,7 +1257,17 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     return out.sort(function (a, b) { return b.w - a.w; });
   }
 
-  function interpret(score, gcs) {
+  function interpret(score, gcs, hasFeatures) {
+    // A score of zero with nothing ticked means nothing has been read yet, not
+    // a reassuring CT. Saying "low mortality risk" there would be a finding the
+    // tool has not earned.
+    if (!hasFeatures) {
+      return [{
+        src: "Nothing scored yet",
+        html: "Tick the features present on the arrival head CT. A score of 0 is only meaningful once the CT has been read."
+      }];
+    }
+
     var r = jointReading(score, gcs);
     var notes = [{
       src: r.cln === null ? "Imaging only" : (r.img === r.cln ? "Concordant" : "Discordant"),
@@ -1265,7 +1317,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     if (gcsIn.value !== "" && isNaN(gcs)) gcs = null;
 
     notesEl.innerHTML = "";
-    interpret(score, gcs).forEach(function (n) {
+    interpret(score, gcs, items.length > 0).forEach(function (n) {
       var d = document.createElement("div");
       d.className = "note" + (items.length === 0 ? " empty" : "");
       d.innerHTML = '<span class="src">' + n.src + "</span><p>" + n.html + "</p>";
@@ -1339,6 +1391,10 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     gcsIn.value = "";
     render();
   });
+
+  // The GCS field is the only implicit-submission type in the worksheet, so
+  // Enter would otherwise reload the page and clear everything scored so far.
+  sheet.addEventListener("submit", function (e) { e.preventDefault(); });
 
   sheet.addEventListener("change", render);
   gcsIn.addEventListener("input", render);
