@@ -692,7 +692,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
           <label class="opt sev-2">
             <input type="radio" name="traj" value="11" data-w="11" data-ci="9.7–11.6" data-label="Transhemispheric projectile above the level of the third ventricle" data-col="traj_above_3v" />
             <span class="label">
-              <b>Transhemispheric — above</b>
+              <b>Transhemispheric: above</b>
               <small>Tract crosses the midline above the third ventricle</small>
             </span>
             <span class="weight"><span class="w">11</span><span class="wbar" style="--w:11"></span></span>
@@ -703,7 +703,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
           <label class="opt sev-3">
             <input type="radio" name="traj" value="18" data-w="18" data-ci="16.8–19.9" data-label="Transhemispheric projectile below the level of the third ventricle" data-col="traj_below_3v" />
             <span class="label">
-              <b>Transhemispheric — below</b>
+              <b>Transhemispheric: below</b>
               <small>Highest-weighted feature in the model</small>
             </span>
             <span class="weight"><span class="w">18</span><span class="wbar" style="--w:18"></span></span>
@@ -1113,15 +1113,15 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
    * pbi_context column so the two can never drift apart.
    * `noGcs` is the fallback when GCS is unknown and the score alone can't speak. */
   function contextSentence(score, gcs, noGcs) {
-    if (score > 35)   return "Above the 35-point line, where every patient in the published cohort died, whatever the GCS.";
+    if (score > 35)   return "Above the 35-point line, where no patient in the published cohort survived.";
     if (gcs === null) return noGcs;
     if (gcs <= 4) {
-      if (score > 30) return "At GCS 3–4 above 30 points, mortality in the published cohort was 100%.";
+      if (score > 30) return "At GCS 3–4 above 30, mortality in the published cohort was 100%.";
       if (score < 25) return "The discordant corner: about 30% of published patients at GCS 3–4 below 25 survived.";
-      return "Between the cohort's 25 and 30 anchors at GCS 3–4 — survivors below 25, none above 30.";
+      return "Between the cohort's 25 and 30 anchors at GCS 3–4: survivors below 25, none above 30.";
     }
     if (gcs <= 9) return "Inside the GCS 5–9 band the score was built for, where GCS alone separates outcomes least.";
-    return "At GCS 10–15 below the line, the corner of the plot where 8 of the 9 plotted patients survived.";
+    return "At GCS 10–15 below the line, where 8 of the 9 plotted patients survived.";
   }
 
   function placeSentence(score, gcs, hasFeatures) {
@@ -1141,7 +1141,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
         layer.appendChild(svgEl("line", { class: "herelead", x1: CH.L, x2: x, y1: y, y2: y }));
         layer.appendChild(svgEl("line", { class: "herelead", x1: x, x2: x, y1: y, y2: CH.B }));
         var m = svgEl("circle", { class: "here", cx: x, cy: y, r: 5.5 });
-        m.appendChild(svgEl("title", {})).textContent = "This case — GCS " + gcs + " · score " + score;
+        m.appendChild(svgEl("title", {})).textContent = "This case · GCS " + gcs + " · score " + score;
         layer.appendChild(m);
       }
     }
@@ -1170,7 +1170,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     if (score > 35) {
       notes.push({
         src: "Imaging dominates",
-        html: "<strong>No patient above 35 survived</strong>, at any GCS. This is the firmest ground the score gives you for a prognostic conversation."
+        html: "<strong>No patient above 35 survived</strong>, at any GCS."
       });
     }
 
@@ -1181,46 +1181,46 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
         } else if (score > 30) {
           notes.push({
             src: "Exam and imaging agree",
-            html: "<strong>No survivors</strong> at GCS 3–4 above 30. Both findings point the same way, which is as concordant as this tool gets."
+            html: "<strong>No survivors</strong> at GCS 3–4 above 30."
           });
         } else if (score < 25) {
           notes.push({
             src: "Don't let the GCS decide",
-            html: "<strong>About 30% survived here.</strong> The exam looks dismal and the imaging does not agree — the mismatch this score exists to catch. This is the group with the strongest case for pressing on with aggressive medical and surgical management."
+            html: "<strong>About 30% survived here.</strong> The exam looks dismal, the imaging does not. This group has the strongest case for continued aggressive medical and surgical management."
           });
         } else {
           notes.push({
             src: "Not yet decided",
-            html: "Survivors appeared below 25 and none above 30; this sits between. The imaging neither supports nor rules out a poor outcome — don't let it settle the question either way."
+            html: "Survivors appeared below 25, none above 30. This score sits between them."
           });
         }
       } else if (gcs <= 9) {
         notes.push({
           src: "Weight the imaging here",
-          html: "The band where the exam leaves you most uncertain, and where this score discriminates best (<strong>AUC 0.86</strong>). If you would otherwise reach for Rotterdam or Marshall, they are close to useless in penetrating injury — 0.61 and 0.52 in this same range."
+          html: "The exam separates outcomes least in this range, this score best (<strong>AUC 0.86</strong>). Rotterdam and Marshall run near chance in penetrating injury: 0.61 and 0.52."
         });
       } else if (score > 35) {
         notes.push({
           src: "Don't be reassured by the exam",
-          html: "A GCS this good alongside a score this high is the <strong>reverse mismatch</strong> to the one lower down. The published threshold held regardless of GCS — a reassuring exam did not rescue a high score in that cohort."
+          html: "A good GCS with a score this high is the <strong>reverse mismatch</strong>. The threshold held regardless of GCS in the published cohort."
         });
       } else {
         notes.push({
           src: "Exam leads here",
-          html: "A score this low gives you <strong>no reason to step back</strong> from aggressive management, and at this GCS the exam is already telling you most of what the imaging would. The score changes decisions further down the GCS range."
+          html: "A score this low is <strong>no reason to step back</strong> from aggressive management."
         });
       }
     } else {
       notes.push({
         src: "Add the GCS",
-        html: "The same score means different things at GCS 3 and GCS 12. Enter total GCS at arrival to see which."
+        html: "The same score means different things at GCS 3 and GCS 12. Enter total GCS at arrival."
       });
     }
 
     if (noSurvivors) {
       notes.push({
         src: "Before you act on that",
-        html: "A quarter of deaths in this cohort followed <strong>withdrawal of life-sustaining therapy</strong>. Mortality at the top of the scale partly reflects decisions taken, not injury alone — which is how a score like this becomes self-fulfilling if you let it."
+        html: "A quarter of deaths in this cohort followed <strong>withdrawal of life-sustaining therapy</strong>. Mortality at the top of the scale partly reflects decisions taken, not injury alone."
       });
     }
 
@@ -1275,7 +1275,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     } else {
       lines.push("Features present (score contribution, 95% CI):");
       items.forEach(function (i) {
-        lines.push("  • " + i.label + " — " + i.w + " [" + i.ci + "]");
+        lines.push("  • " + i.label + ": " + i.w + " [" + i.ci + "]");
       });
     }
 
@@ -1304,7 +1304,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     var btn = e.currentTarget;
     var text = findingsText();
     var settle = function (ok) {
-      btn.textContent = ok ? "Copied" : "Copy failed — select manually";
+      btn.textContent = ok ? "Copied" : "Copy failed, select manually";
       setTimeout(function () { btn.textContent = "Copy findings"; }, 1800);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
