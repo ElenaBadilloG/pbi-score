@@ -1133,7 +1133,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
   })();
 
   /* Two independent readings of the same patient: imaging burden and clinical
-   * exam. The headline is whether they agree and at what level. Detail is added
+   * GCS. The headline is whether they agree and at what level. Detail is added
    * only where the article actually supports it, which is the GCS 3-4 / sub-25
    * group, the GCS 5-9 band, and the behaviour of the score above 35.
    * One source of truth for the notes, the chart caption and pbi_context. */
@@ -1148,41 +1148,41 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     if (c === null) {
       txt = "Imaging burden is consistent with " + TIER[i] + " mortality risk.";
     } else if (i === c) {
-      txt = "Imaging and exam agree: " + TIER[i] + " mortality risk.";
+      txt = "Imaging and GCS agree: " + TIER[i] + " mortality risk.";
     } else {
-      txt = "Imaging is consistent with " + TIER[i] + " mortality risk, the exam with " + TIER[c] + ".";
+      txt = "Imaging is consistent with " + TIER[i] + " mortality risk, GCS with " + TIER[c] + ".";
     }
 
     var nuance = [];
 
     if (c === 2 && i === 0) {
       nuance.push({
-        src: "Don't let the GCS decide",
+        src: "Survivors in this group",
         html: "Roughly <strong>30% of these patients survived</strong>. This combination has the strongest case for continued aggressive medical and surgical management."
       });
     } else if (c === 2 && score <= 30) {
       nuance.push({
-        src: "Not resolved",
-        html: "Between the 25 and 30 anchors. The imaging does not settle this either way."
+        src: "Not separable",
+        html: "Scores between 25 and 30 at this GCS did not separate survivors from deaths."
       });
     } else if (c === 2 && i === 1) {
       // 31-35 at GCS 3-4: the pair is worse than either tier alone suggests
       nuance.push({
-        src: "The pair is worse than either part",
-        html: "GCS 3–4 together with a score above 30 showed <strong>no survivors</strong>, short of what the imaging tier alone implies."
+        src: "No survivors in this group",
+        html: "GCS 3–4 with a score above 30 is <strong>worse than the imaging tier alone</strong> suggests."
       });
     } else if (c === 1) {
       nuance.push({
-        src: "Weight the imaging",
-        html: "The exam discriminates least in this range and the score most (<strong>AUC 0.86</strong>, against 0.61 Rotterdam and 0.52 Marshall)."
+        src: "GCS least informative here",
+        html: "GCS discriminates least in this range and the score most (<strong>AUC 0.86</strong>, against 0.61 Rotterdam and 0.52 Marshall)."
       });
     }
 
     if (i === 2) {
       nuance.push({
-        src: "Independent of the exam",
+        src: "Holds at any GCS",
         html: "Above 35 the imaging held <strong>whatever the GCS</strong>" +
-              (c !== null && c < 2 ? ", so a better exam does not offset it." : ".")
+              (c !== null && c < 2 ? ", so a higher GCS does not offset it." : ".")
       });
     }
 
@@ -1234,7 +1234,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
 
     if (r.cln === null) {
       notes.push({
-        src: "Add the GCS",
+        src: "GCS not entered",
         html: "The same score reads differently at GCS 3 and GCS 12. Enter total GCS at arrival."
       });
     }
@@ -1245,7 +1245,7 @@ button:disabled:hover { opacity: .45; cursor: not-allowed; filter: none; }
     // the tool never asserts a dismal outcome without saying what fed it.
     if (r.img === 2 || (r.cln === 2 && score > 30)) {
       notes.push({
-        src: "Before you act on that",
+        src: "Keep in mind",
         html: "A quarter of deaths in the derivation cohort followed <strong>withdrawal of life-sustaining therapy</strong>, so observed mortality at this end partly reflects decisions taken, not injury alone."
       });
     }
